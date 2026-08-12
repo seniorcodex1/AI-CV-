@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI CV Intellect Dashboard</title>
+    <link rel="stylesheet" href="/main.py">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); padding: 2rem 1rem; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 900px; }
+        
+        header { text-align: center; margin-bottom: 2.5rem; }
+        header h1 { font-size: 2.25rem; margin-bottom: 0.5rem; font-weight: 700; }
+        header p { color: var(--text-muted); }
+
+        /* Tabs Navigation */
+        .tabs { display: flex; gap: 1rem; border-bottom: 2px solid var(--border-color); margin-bottom: 2rem; }
+        .tab-btn { background: none; border: none; color: var(--text-muted); padding: 0.75rem 1.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s; position: relative; }
+        .tab-btn.active { color: var(--accent-blue); }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 100%; height: 2px; background-color: var(--accent-blue); }
+        .tab-content { display: none; background: var(--card-dark); padding: 2rem; border-radius: 12px; border: 1px solid var(--border-color); }
+        .tab-content.active { display: block; }
+
+        /* Form styling */
+        .form-group { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        label { font-weight: 500; font-size: 0.95rem; color: var(--text-main); }
+        textarea, input[type="text"] { background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.75rem; color: var(--text-main); font-size: 0.95rem; resize: vertical; }
+        textarea:focus, input[type="text"]:focus { outline: 1px solid var(--accent-blue); }
+        
+        .file-dropzone { border: 2px dashed var(--border-color); border-radius: 8px; padding: 2rem; text-align: center; background: var(--bg-dark); cursor: pointer; transition: 0.2s; }
+        .file-dropzone:hover { border-color: var(--accent-blue); }
+        .file-dropzone input { display: none; }
+
+        button.submit-btn { background: var(--accent-blue); color: #fff; border: none; padding: 0.85rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; transition: 0.2s; }
+        button.submit-btn:hover { opacity: 0.9; }
+
+        /* Results Display */
+        .results-box { margin-top: 2rem; padding: 1.5rem; background: var(--bg-dark); border-radius: 8px; border: 1px solid var(--border-color); display: none; }
+        .score-badge { font-size: 3rem; font-weight: 800; color: var(--accent-green); text-align: center; margin: 1rem 0; }
+        .metric-title { font-weight: 600; margin-top: 1rem; color: var(--accent-blue); }
+        ul { margin-left: 1.25rem; margin-top: 0.5rem; }
+        li { margin-bottom: 0.35rem; color: #cbd5e1; }
+        
+        /* Loading animation text */
+        .loading-text { text-align: center; display: none; color: var(--text-muted); padding: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>AI CV Pipeline</h1>
+        <p>Optimize an existing profile or craft an engineering target CV instantly.</p>
+    </header>
+
+    <!-- Navigation Switchers -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('score-tab')">Score & Optimize</button>
+        <button class="tab-btn" onclick="switchTab('write-tab')">Generate New CV</button>
+    </div>
+
+    <!-- PANEL 1: CV SCORER -->
+    <div id="score-tab" class="tab-content active">
+        <form id="scoreForm">
+            <div class="form-group">
+                <label>Target Job Description</label>
+                <textarea id="jobDescScore" rows="5" placeholder="Paste the text requirements for the job you want to check against..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Upload Existing CV (PDF format)</label>
+                <div class="file-dropzone" onclick="document.getElementById('cvFileInput').click()">
+                    <span id="fileLabel">Click to browse or drop your resume PDF file here</span>
+                    <input type="file" id="cvFileInput" accept=".pdf" onchange="updateFileName()">
+                </div>
+            </div>
+            <button type="submit" class="submit-btn">Run Engine Diagnostics</button>
+        </form>
+
+        <div id="scoreLoading" class="loading-text">Processing document data and evaluating structure...</div>
+        
+        <!-- Output Node dynamically populated by JavaScript -->
+        <div id="scoreResults" class="results-box">
+            <h3>Diagnostic Analytics</h3>
+            <div class="score-badge" id="resScore">0</div>
+            
+            <div class="metric-title">Keyword Discrepancies (Missing)</div>
+            <ul id="resMissing"></ul>
+            
+            <div class="metric-title">Critical Improvements</div>
+            <ul id="resImprovements"></ul>
+        </div>
+    </div>
+
+    <!-- PANEL 2: CV GENERATOR -->
+    <div id="write-tab" class="tab-content">
+        <form id="writeForm">
+            <div class="form-group">
+                <label>Target Job Title</label>
+                <input type="text" id="jobTitleWrite" placeholder="e.g., Python Backend Engineer">
+            </div>
+            <div class="form-group">
+                <label>Your Background & Technical Experience</label>
+                <textarea id="userExperienceWrite" rows="6" placeholder="List your key tools, projects, and past responsibilities..."></textarea>
+            </div>       <button type="submit" class="submit-btn">Compile AI Document</button>
+        </form>
+
+        <div id="writeLoading" class="loading-text">Assembling and structuring document format...</div>
+
+        <div id="writeResults" class="results-box">
+            <h3>Generated Structural Output</h3>
+            <div id="generatedText" style="white-space: pre-wrap; background: #0f172a; padding: 1rem; border-radius: 6px; font-family: monospace; margin-top: 1rem; max-height: 400px; overflow-y: auto;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const BACKEND_URL = "http://127.0.0.1:8000";
+
+    // Navigation Switch Logic
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // Helper text updater for file selection
+    function updateFileName() {
+        const input = document.getElementById('cvFileInput');
+        const label = document.getElementById('fileLabel');
+        label.innerText = input.files.length ? input.files[0].name : "Click to browse or drop your resume PDF file here";
+    }
+
+    // Pipeline 1 Execution: Scorer submission
+    document.getElementById('scoreForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const fileInput = document.getElementById('cvFileInput').files[0];
+        const jobDesc = document.getElementById('jobDescScore').value;
+        
+        if(!fileInput || !jobDesc) return alert("Please provide both a target job description and your document path.");
+
+        const formData = new FormData();
+        formData.append("cv_file", fileInput);
+        formData.append("job_description", jobDesc);
+
+        document.getElementById('scoreLoading').style.display = 'block';
+        document.getElementById('scoreResults').style.display = 'none';
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/analyze-cv`, {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+
+            document.getElementById('resScore').innerText = `${data.overall_score}%`;
+            
+            const missingList = document.getElementById('resMissing');
+            missingList.innerHTML = "";
+            data.missing_keywords.forEach(kw => missingList.innerHTML += `<li>${kw}</li>`);
+
+            const actionList = document.getElementById('resImprovements');
+            actionList.innerHTML = "";
+            data.actionable_improvements.forEach(imp => actionList.innerHTML += `<li>${imp}</li>`);
+
+            document.getElementById('scoreResults').style.display = 'block';
+        } catch (err) {
+            console.error(err);
+            alert("Error running analytical processing pipeline.");
+        } finally {
+            document.getElementById('scoreLoading').style.display = 'none';
+        }
+    });
+
+    // Pipeline 2 Execution: Active CV Generator Interface Linker
+    document.getElementById('writeForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const jobTitle = document.getElementById('jobTitleWrite').value;
+        const experience = document.getElementById('userExperienceWrite').value;
+        
+        if(!jobTitle || !experience) return alert("Please fill out both the target job title and your experience history.");
+
+        const formData = new FormData();
+        formData.append("job_title", jobTitle);
+        formData.append("experience", experience);
+
+        document.getElementById('writeLoading').style.display = 'block';
+        document.getElementById('writeResults').style.display = 'none';
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/generate-cv`, {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+
+            // Put the generated markdown text directly into our frontend pre-box
+            document.getElementById('generatedText').innerText = data.cv_markdown;
+            document.getElementById('writeResults').style.display = 'block';
+        } catch (err) {
+            console.error(err);
+            alert("Error executing document generation pipeline.");
+        } finally {
+            document.getElementById('writeLoading').style.display = 'none';
+        }
+    });
+</script>
+
+     
+</body>
+</html>
